@@ -23,3 +23,15 @@ ScreenRecorder / Display / Volume。未知包不注入配置，原样导出并�
 并重启主界面（不验证）。源码 main.swift + gui_bridge.py，复用 deb_installer.py 核心。
 
 > 本安装程序全部依靠 Muse 完成。只在 macOS 12.7 测试过，其他 macOS 版本未验证。
+
+语言 / Language：GUI 底部「🌐 English / 🌐 中文」按钮切换中英文，选择会被记住
+（首次启动跟随系统语言）；英文版所有界面文字与每项指南（是什么/为什么/怎么获得/
+格式/校验）均为英文。命令行：`python3 deb_installer.py --lang en xxx.deb`，
+或环境变量 `ATV3_DEB_INSTALLER_LANG=en`；桥接层 `gui_bridge.py --lang en identify|guides|export|ssh`。
+
+English: use the "🌐 English / 🌐 中文" button at the bottom of the GUI to switch
+between Chinese and English; the choice is remembered (first launch follows the
+system language). In English mode every UI string and every field guide
+(what / why / how to get it / format / validation) is in English. CLI:
+`python3 deb_installer.py --lang en xxx.deb`, or set
+`ATV3_DEB_INSTALLER_LANG=en`; bridge: `gui_bridge.py --lang en identify|guides|export|ssh`.

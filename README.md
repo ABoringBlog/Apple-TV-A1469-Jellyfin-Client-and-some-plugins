@@ -17,7 +17,7 @@ Independent open-source applications for **jailbroken Apple TV 3 (A1469 / AppleT
 | **[CloudTune / 云律音乐](CloudTune/)** | Independent music client, English + 中文; phone-input search in 1.1 / 独立音乐客户端，1.1 已接入手机输入搜索 | [cloudtune-v1.1.0-public2](https://github.com/ABoringBlog/Apple-TV-A1469-Jellyfin-Client-and-some-plugins/releases/tag/cloudtune-v1.1.0-public2) |
 | **[Folia for Apple TV 3 / Folia Mac 桥接](Folia/)** | Unofficial Apple TV 3 Folia receiver. **Requires a separate modified Folia app running on an awake Mac**, not a standalone ATV music app / 需要 Mac Bridge | [Source preview](Folia/) |
 | **[Phone Remote & Text Input](PhoneRemoteInput/)** | iPhone Control Center Remote + keyboard input for ATV3 / iPhone 控制中心遥控器 + 手机文字输入 | [phone-remote-input-v1.0.0-public1](https://github.com/ABoringBlog/Apple-TV-A1469-Jellyfin-Client-and-some-plugins/releases/tag/phone-remote-input-v1.0.0-public1) |
-| **[ATV3 DEB Installer](DebInstaller/)** | DEB 配置安装程序 / DEB configurator & installer (Mac GUI; only tested on macOS 12.7) | [deb-installer-v0.2.0-mac](https://github.com/ABoringBlog/Apple-TV-A1469-Jellyfin-Client-and-some-plugins/releases/tag/deb-installer-v0.2.0-mac) |
+| **[ATV3 DEB Installer](DebInstaller/)** | DEB 配置安装程序 / DEB configurator & installer (Mac GUI / Linux-Docker TUI / Windows GUI, English + 中文; Mac only tested on macOS 12.7) | [deb-installer-v0.2.0-mac](https://github.com/ABoringBlog/Apple-TV-A1469-Jellyfin-Client-and-some-plugins/releases/tag/deb-installer-v0.2.0-mac) |
 
 **All apps are free and do not require sponsorship. / 所有应用免费，赞助完全自愿。**
 
@@ -37,7 +37,9 @@ Independent open-source applications for **jailbroken Apple TV 3 (A1469 / AppleT
 
 手动从 GitHub 下载 DEB 后，你可以自己安装，也可以把 DEB 上传到安装程序。安装程序会根据 DEB 识别软件，只显示该软件需要的输入项；每一项单独填写并带指南（是什么、为什么需要、怎么获得、格式示例、校验规则），输入并确认保存后才进入下一项，可返回修改，未完成可恢复。全部收集后处理 DEB 并导出 `*-configured.deb`，随后询问是否直接 SSH 上传：选是则上传、安装并重启 ATV 主界面（不做验证）；选否只导出。
 
-版本：Mac 图形界面（[DMG 下载](https://github.com/ABoringBlog/Apple-TV-A1469-Jellyfin-Client-and-some-plugins/releases/tag/deb-installer-v0.2.0-mac)）、Linux/Docker 命令行图形化界面（TUI）、Windows 图形界面。源码见 [DebInstaller/](DebInstaller/)。
+版本（全部支持中英文切换 / all with English + Chinese language switching）：Mac 图形界面（[DMG 下载 / DMG](https://github.com/ABoringBlog/Apple-TV-A1469-Jellyfin-Client-and-some-plugins/releases/tag/deb-installer-v0.2.0-mac)，源码 [DebInstaller/](DebInstaller/)）、Linux/Docker 命令行图形化界面 TUI（[下载 / Download](https://github.com/ABoringBlog/Apple-TV-A1469-Jellyfin-Client-and-some-plugins/releases/tag/deb-installer-v0.2.0-linux)，源码 [DebInstaller-linux/](DebInstaller-linux/)）、Windows 图形界面（[下载 / Download](https://github.com/ABoringBlog/Apple-TV-A1469-Jellyfin-Client-and-some-plugins/releases/tag/deb-installer-v0.2.0-windows)，源码 [DebInstaller-windows/](DebInstaller-windows/)）。
+
+> **English:** Download a DEB manually from GitHub and either install it yourself or give it to this installer. The installer identifies the app from the DEB, shows only the fields that app needs — one field per step, each with a guide (what it is, why it is needed, how to get it, format example, validation rules). Confirm and save each value before moving to the next; you can go back and edit, and an unfinished session can be resumed. After all fields are collected it processes the DEB and exports a configured DEB, then asks whether to SSH-upload it directly: yes = upload, install and restart the ATV main interface (no verification); no = export only. **All three installers were built entirely by Muse. The Mac version was only tested on macOS 12.7.**
 
 ---
 

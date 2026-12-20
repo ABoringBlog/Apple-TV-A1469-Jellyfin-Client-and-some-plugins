@@ -3,7 +3,12 @@ services:
     build: .
     stdin_open: true
     tty: true
-    network_mode: host        # SSH 直连局域网 ATV
+    network_mode: host        # SSH 直连局域网 ATV / SSH straight to the LAN Apple TV
+    environment:
+      # 界面语言：zh 中文（默认）/ en English；宿主机设 ATV3_INSTALLER_LANG=en 即英文版
+      # Interface language: zh Chinese (default) / en English;
+      # set ATV3_INSTALLER_LANG=en on the host for the English interface.
+      ATV3_INSTALLER_LANG: ${ATV3_INSTALLER_LANG:-zh}
     volumes:
-      - ./data:/data          # 把下载的 DEB 放这里，导出也在这里
-      - ~/.ssh:/root/.ssh:ro  # SSH 私钥/known_hosts（只读）
+      - ./data:/data          # 把下载的 DEB 放这里，导出也在这里 / DEBs in, exports out
+      - ~/.ssh:/root/.ssh:ro  # SSH 私钥/known_hosts（只读）/ SSH key + known_hosts (read-only)
