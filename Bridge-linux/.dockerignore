@@ -1,0 +1,9 @@
+__pycache__
+*.pyc
+Services/Node/api/node_modules
+Services/Local/hls
+Services/Local/Test.mp4
+Services/Jellyfin/bin
+Services/Jellyfin/native
+data
+*.tar.gz

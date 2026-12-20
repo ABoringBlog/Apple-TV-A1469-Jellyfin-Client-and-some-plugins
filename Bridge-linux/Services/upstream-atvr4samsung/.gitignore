@@ -1,0 +1,56 @@
+# ---- secrets / runtime state (NEVER commit) ----
+# The real config holds the Frame TV IP/MAC, the pairing PIN, and token paths. Keep it OUT of git.
+config.yaml
+config.yml
+config.*.yaml
+config.local.yaml
+*.local.yaml
+# ...but DO keep the committed template:
+!config.example.yaml
+!deploy/config.example.yaml
+deploy/image.env
+deploy/.deploy-state/
+
+# Pairing keys, Samsung tokens, and any persisted runtime state.
+*.token
+*-token.txt
+token_file
+samsung-token*
+samsung-tls-cert.pem
+secrets/
+state/
+*.ltpk
+*.key
+pairing/
+pairing-window.json
+
+# ---- python ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+env/
+.pytest_cache/
+.release-validation/
+tests/.secure-release-install/
+tests/.secure-release-install-*/
+tests/.secure-pipx-lock-integration/
+tests/.secure-pipx-lock-integration-*/
+tests/.secure-canonical-docs/
+tests/.secure-build-script/
+tests/.container-deploy-*/
+.test-samsung-tls-*/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# ---- editor / OS ----
+.idea/
+.vscode/
+*.swp
+.DS_Store
