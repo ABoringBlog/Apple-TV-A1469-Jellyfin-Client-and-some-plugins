@@ -574,7 +574,10 @@ int main(int argc, char **argv) { @autoreleasepool {
     CHECK([[menu titleForRow:0] isEqual:@"Play"] && [menu rowSelectable:0]);
     CHECK([[[menu titleForRow:1] lowercaseString] containsString:@"watched"] && [menu rowSelectable:1]);
     CHECK([[menu titleForRow:2] containsString:@"Favorite"] && [menu rowSelectable:2]);
-    CHECK([[menu titleForRow:[menu itemCount]-1] isEqual:@"Information"]);
+    CHECK([[menu titleForRow:[menu itemCount]-1] containsString:@"Playback unavailable"]);
+    CHECK(![menu rowSelectable:[menu itemCount]-1]);
+    Choose(controller,0);
+    CHECK([[menu titleForRow:[menu itemCount]-1] containsString:@"Playback unavailable"]);
     id movieDetailPreview=[controller previewControlForItem:0];
     CHECK([movieDetailPreview isKindOfClass:objc_getClass("BRAsyncImageControl")]);
     CHECK([[(UIPreview *)movieDetailPreview image] isKindOfClass:objc_getClass("ATVImage")]);
@@ -636,6 +639,8 @@ int main(int argc, char **argv) { @autoreleasepool {
     Choose(controller,0); WaitTitle(controller,@"Media"); Choose(controller,0); WaitTitle(controller,@"Movie  1999");
     // Playback regression preserved with redesigned action positions.
     CHECK([[menu titleForRow:0] isEqual:@"Play"]); Choose(controller,0); WaitTitle(controller,@"setup");
+    CHECK([[menu titleForRow:[menu itemCount]-1] isEqual:@"Preparing playback…"]);
+    CHECK(![menu rowSelectable:[menu itemCount]-1]);
     CHECK(controller.list.selection==0); // Async Play must not jump to Watched.
     CHECK([menu rowSelectable:0]);
     NSDate *ready=[NSDate dateWithTimeIntervalSinceNow:3];
@@ -661,10 +666,19 @@ int main(int argc, char **argv) { @autoreleasepool {
     while (mock.starts<2 && ready.timeIntervalSinceNow>0) [[NSRunLoop currentRunLoop] runMode:NSDefaultRunLoopMode beforeDate:[NSDate dateWithTimeIntervalSinceNow:0.01]];
     CHECK(mock.starts==2); [mock emit:@"failure" ticks:0]; WaitTitle(controller,@"Movie  1999");
     CHECK([[(JFUIController *)menu playback].currentState isEqual:@"failed"]);
+    CHECK([[menu titleForRow:[menu itemCount]-1] containsString:@"Playback failed"]);
+    CHECK([menu rowSelectable:0] && ![menu rowSelectable:[menu itemCount]-1]);
     Choose(controller,0); WaitTitle(controller,@"setup");
     ready=[NSDate dateWithTimeIntervalSinceNow:3];
     while (mock.starts<3 && ready.timeIntervalSinceNow>0) [[NSRunLoop currentRunLoop] runMode:NSDefaultRunLoopMode beforeDate:[NSDate dateWithTimeIntervalSinceNow:0.01]];
-    CHECK(mock.starts==3); [mock emit:@"started" ticks:3000000000LL]; WaitTitle(controller,@"playing");
+    CHECK(mock.starts==3); [mock emit:@"audio-failure" ticks:0];
+    CHECK([[(JFUIController *)menu playback].currentState isEqual:@"failed"]);
+    CHECK([[menu titleForRow:[menu itemCount]-1] containsString:@"Mac audio bridge"]);
+    Choose(controller,0); WaitTitle(controller,@"setup");
+    ready=[NSDate dateWithTimeIntervalSinceNow:3];
+    while (mock.starts<4 && ready.timeIntervalSinceNow>0) [[NSRunLoop currentRunLoop] runMode:NSDefaultRunLoopMode beforeDate:[NSDate dateWithTimeIntervalSinceNow:0.01]];
+    CHECK(mock.starts==4); [mock emit:@"started" ticks:3000000000LL]; WaitTitle(controller,@"playing");
+    CHECK([[menu titleForRow:[menu itemCount]-1] isEqual:@"Information"]);
     CHECK([[(JFUIController *)menu playback].currentState isEqual:@"playing"]);
     [controller wasPopped]; CHECK([[(JFUIController *)menu playback] currentState]==nil);
     [menu release]; [controller release]; [mock release];
@@ -847,7 +861,7 @@ int main(int argc, char **argv) { @autoreleasepool {
     CHECK([[menu titleForRow:0] isEqual:@"Play"]);
     CHECK([[menu titleForRow:1] containsString:@"watched"] ||
           [[menu titleForRow:1] containsString:@"Watched"]);
-    CHECK([[menu titleForRow:[menu itemCount]-1] isEqual:@"Information"]);
+    CHECK([[menu titleForRow:[menu itemCount]-1] containsString:@"Playback unavailable"]);
     id episodeDetailPreview=[controller previewControlForItem:0];
     CHECK([episodeDetailPreview isKindOfClass:objc_getClass("BRAsyncImageControl")]);
     CHECK([[(UIPreview *)episodeDetailPreview image] isKindOfClass:objc_getClass("ATVImage")]);

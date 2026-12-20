@@ -28,7 +28,7 @@ Each application is independently installable, has its own package ID and releas
 
 ## RetroReel3
 
-**Current ATV3 Jellyfin release: v0.5.102-public1.** **Four Library covers per row / 每行四个 Library**, with corresponding native focus and navigation. Includes newer development UI and playback lifecycle fixes; long-run stability is not certified. **Audio is output by a separate Mac ATV3 Audio Bridge**, while video and UI run on ATV3. The DEB alone cannot supply Mac audio: users need an awake Mac with a compatible paired bridge. Private bridge services and pairing credentials are not included. See [release notes / 发布说明](docs/jellyfin-v0.5.102-public1.md).
+**Current ATV3 Jellyfin release: v0.5.102-public1.** **Four Library covers per row / 每行四个 Library**, with corresponding native focus and navigation. Includes newer development UI and playback lifecycle fixes; long-run stability is not certified. **Audio is output by a separate Mac ATV3 Audio Bridge**, while video and UI run on ATV3. The DEB alone is not a complete playback setup: media with a selected audio track may not start at all until a compatible paired Mac bridge verifies its audio cache. Private bridge services and pairing credentials are not included. See [release notes / 发布说明](docs/jellyfin-v0.5.102-public1.md).
 
 ![RetroReel3 original app icon](Jellyfin.frappliance/AppIcon.png)
 

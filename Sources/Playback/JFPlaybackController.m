@@ -44,6 +44,7 @@ NSString * const JFPlaybackChanged=@"JFPlaybackChanged";
 @interface JFPlaybackDelivery : NSObject { @public JFPlaybackController *owner; } @end
 @implementation JFPlaybackDelivery @end
 static NSString *Kind(NSError *error) {
+    if ([error.domain isEqual:@"ATV3AudioCache"]) return @"audio-bridge";
     if ([error.domain isEqual:@"Jellyfin"] && (error.code==401 || error.code==1004)) return @"authentication";
     if (error.code==NSURLErrorTimedOut) return @"timeout";
     if ([error.domain isEqual:NSURLErrorDomain]) return @"transport";
@@ -363,7 +364,7 @@ static NSString *JFPlaybackTraceKind(NSError **error) { return Kind(error && *er
         if ([self retryAfterNativeFailure]) return;
         [self fail:@"playback"]; return;
     }
-    if ([event isEqual:@"audio-failure"]) { [self fail:@"playback"]; return; }
+    if ([event isEqual:@"audio-failure"]) { [self fail:@"audio-bridge"]; return; }
     if ([event isEqual:@"started"]) {
         if (![_state isEqual:@"setup"] || !_plan) return;
         if (ticks>0 && JFTicks(@(ticks)) && ticks<=[_plan[@"durationTicks"] longLongValue]) _position=ticks;
@@ -423,6 +424,12 @@ static NSString *JFPlaybackTraceKind(NSError **error) { return Kind(error && *er
     if (![NSThread isMainThread] || _closed || ![self active]) return nil;
     id identifier = _plan[@"sourceID"];
     return [identifier isKindOfClass:[NSString class]] ? identifier : nil;
+}
+- (NSString *)failureKindForItem:(NSString *)item {
+    // The requested item is retained before PlaybackInfo, even when setup fails.
+    if (![NSThread isMainThread] || _closed || ![_state isEqual:@"failed"] ||
+        !JFMediaID(item) || ![_subtitleItemID isEqual:item]) return nil;
+    return _errorKind;
 }
 - (long long)resumeTicksForItem:(NSString *)item {
     if (![NSThread isMainThread] || _closed || !JFMediaID(item) || ![_plan[@"itemID"] isEqual:item]) return 0;

@@ -40,6 +40,8 @@ extern NSString * const JFPlaybackChanged;
 - (id)initWithClient:(JFClient *)client worker:(JFWorker *)worker backend:(id<JFPlaybackBackend>)backend;
 @property(nonatomic, readonly, copy) NSString *currentState; // idle/setup/playing/paused/stopped/failed/closed
 @property(nonatomic, readonly, copy) NSString *errorKind;
+// Failure for the currently inspected item only; nil otherwise (main thread).
+- (NSString *)failureKindForItem:(NSString *)item;
 @property(nonatomic, readonly) long long positionTicks;
 @property(nonatomic, copy) void (^progressCallback)(long long ticks);
 @property(nonatomic, copy) void (^failureCallback)(NSString *kind);
