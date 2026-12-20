@@ -1,0 +1,60 @@
+[build-system]
+requires = ["setuptools==83.0.0", "wheel==0.47.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "atvr4samsung"
+version = "2.1.2"
+description = "Emulate an Apple TV for the native iOS Control Center remote, and relay its commands to a Samsung Frame TV."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
+authors = [{ name = "vb3" }]
+keywords = ["appletv", "companion", "samsung", "frame-tv", "tizen", "remote", "homekit", "mdns"]
+classifiers = [
+    "Private :: Do Not Upload",
+    "Programming Language :: Python :: 3.11",
+    "Operating System :: POSIX :: Linux",
+]
+
+# Runtime dependencies.
+# The Companion server is first-party (src/atvr4samsung/companion/protocol/), derived from pyatv
+# v0.18.0 (MIT). We depend on its few real third-party libs directly, not on pyatv:
+# cryptography + srptools (HAP/SRP pairing), chacha20poly1305-reuseable (session AEAD), zeroconf (mDNS).
+# Samsung's pinned async transport also imports the websockets client API directly; >=15 supplies its
+# explicit proxy-disable hook, so environments cannot resolve an incompatible 13/14 release.
+dependencies = [
+    "cryptography>=42",
+    "srptools>=1.0",
+    "chacha20poly1305-reuseable>=0.12",
+    "zeroconf>=0.130",
+    "samsungtvws[async]>=3.0.5",
+    "websockets>=15",
+    "wakeonlan>=4.0.0",
+    "PyYAML>=6.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "build>=1.2",
+    "pytest>=7.0",
+    "setuptools==83.0.0",
+    "twine>=5.0",
+    "wheel==0.47.0",
+]
+
+[project.scripts]
+atvr4samsung = "atvr4samsung.app:main"
+
+[project.urls]
+Repository = "https://github.com/vb3/atvr4samsung"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+atvr4samsung = ["config.example.yaml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

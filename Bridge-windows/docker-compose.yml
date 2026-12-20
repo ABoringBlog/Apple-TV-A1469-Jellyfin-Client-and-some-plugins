@@ -1,0 +1,22 @@
+services:
+  bridge:
+    build: .
+    container_name: atv3-bridge
+    restart: unless-stopped
+    # Required: ATV is on the LAN; services bind the host LAN IP and use UDP.
+    network_mode: host
+    environment:
+      ATV3_BRIDGE_STATE: /data
+      # Optional host audio: uncomment devices + PULSE_SERVER below.
+      # PULSE_SERVER: unix:/run/user/1000/pulse/native
+    volumes:
+      - ./data:/data
+      # Media / photos (read-only), adjust paths:
+      # - /srv/media:/media:ro
+      # - /srv/photos:/photos:ro
+      # SSH key for ATV deploy (read-only):
+      # - ~/.ssh/id_ed25519:/data/atv_key:ro
+    devices:
+      # Host sound card for Jellyfin/Music/Radio audio output:
+      # - /dev/snd:/dev/snd
+      []

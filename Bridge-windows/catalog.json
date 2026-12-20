@@ -1,0 +1,47 @@
+{
+  "2f9ea409af3c0ac1a38c4031431262081d17b01abd19f530d7cf6d9eec68b559": {
+    "module": "Jellyfin",
+    "name": "org.jellyfin.atv3_0.5.102-public1_iphoneos-arm.deb",
+    "url": "https://github.com/ABoringBlog/Apple-TV-A1469-Jellyfin-Client-and-some-plugins/releases/download/v0.5.102-public1/org.jellyfin.atv3_0.5.102-public1_iphoneos-arm.deb"
+  },
+  "dc812d90c2be85eaafb9cab3c43e2f1abfe0b62bfede18e8fcfadc247ee7345a": {
+    "module": "IR",
+    "name": "org.atv3.remoteinjector_1.0.0-public1_armv7.dylib",
+    "url": "https://github.com/ABoringBlog/Apple-TV-A1469-Jellyfin-Client-and-some-plugins/releases/download/phone-remote-input-v1.0.0-public1/org.atv3.remoteinjector_1.0.0-public1_armv7.dylib"
+  },
+  "39e849bce3b79a2d2c02e1d9964bceb897efb0148097389e8a19e93ab5955931": {
+    "module": "Music",
+    "name": "org.atv3.cloudtune_1.1.0-public2-en_iphoneos-arm.deb",
+    "url": "https://github.com/ABoringBlog/Apple-TV-A1469-Jellyfin-Client-and-some-plugins/releases/download/cloudtune-v1.1.0-public2/org.atv3.cloudtune_1.1.0-public2-en_iphoneos-arm.deb"
+  },
+  "4565cb90925d32b4653e294520e81d4dc0230cfc98d86d7219bb4a014ae686f9": {
+    "module": "Music",
+    "name": "org.atv3.cloudtune_1.1.0-public2-zh_iphoneos-arm.deb",
+    "url": "https://github.com/ABoringBlog/Apple-TV-A1469-Jellyfin-Client-and-some-plugins/releases/download/cloudtune-v1.1.0-public2/org.atv3.cloudtune_1.1.0-public2-zh_iphoneos-arm.deb"
+  },
+  "e70ea89dfc1507d1ec35dc2a14457831fb10db5ba963f8aecdd3ea71ea9c0d87": {
+    "module": "Weather",
+    "name": "org.atv3.weather_1.0.0-public2-en_iphoneos-arm.deb",
+    "url": "https://github.com/ABoringBlog/Apple-TV-A1469-Jellyfin-Client-and-some-plugins/releases/download/weather-v1.0.0-public2/org.atv3.weather_1.0.0-public2-en_iphoneos-arm.deb"
+  },
+  "ed0eac1262830cd4bc26e1f9fc5d331eeb8c6da6d3ca856a7ac857cc4d80e0f4": {
+    "module": "Weather",
+    "name": "org.atv3.weather_1.0.0-public2-zh_iphoneos-arm.deb",
+    "url": "https://github.com/ABoringBlog/Apple-TV-A1469-Jellyfin-Client-and-some-plugins/releases/download/weather-v1.0.0-public2/org.atv3.weather_1.0.0-public2-zh_iphoneos-arm.deb"
+  },
+  "629afe9166334866368b7b875c9689a00644db711b8896acd1fa544932771a1b": {
+    "module": "Radio",
+    "name": "org.atv3.internetradio_0.3.1-public2-en_iphoneos-arm.deb",
+    "url": "https://github.com/ABoringBlog/Apple-TV-A1469-Jellyfin-Client-and-some-plugins/releases/download/radio-v0.3.1-public2/org.atv3.internetradio_0.3.1-public2-en_iphoneos-arm.deb"
+  },
+  "84ac09f54229f32f8e6058707e54287d1c9e953a94b5495dc80ff2e720e4fb31": {
+    "module": "Radio",
+    "name": "org.atv3.internetradio_0.3.1-public2-zh_iphoneos-arm.deb",
+    "url": "https://github.com/ABoringBlog/Apple-TV-A1469-Jellyfin-Client-and-some-plugins/releases/download/radio-v0.3.1-public2/org.atv3.internetradio_0.3.1-public2-zh_iphoneos-arm.deb"
+  },
+  "72464ddf6d101259377adeda36200868d6eb0be303683348e6a3b0c03485d612": {
+    "module": "Clock",
+    "name": "org.atv3.clock_0.1.5_iphoneos-arm.deb",
+    "url": "https://github.com/ABoringBlog/Apple-TV-A1469-Jellyfin-Client-and-some-plugins/releases/download/clock-v0.1.5/org.atv3.clock_0.1.5_iphoneos-arm.deb"
+  }
+}

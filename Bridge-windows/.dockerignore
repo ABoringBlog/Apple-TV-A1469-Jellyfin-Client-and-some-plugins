@@ -1,0 +1,4 @@
+__pycache__
+*.pyc
+Services/Node/api/node_modules
+Services/Local/hls
