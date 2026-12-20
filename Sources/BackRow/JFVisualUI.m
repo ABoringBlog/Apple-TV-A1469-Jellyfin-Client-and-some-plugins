@@ -1030,6 +1030,19 @@ static CGFloat JFChromeLayerZ(NSString *key) {
         for(NSUInteger i=0;i<rows.count;i++) {
             NSDictionary *row=rows[i];
             NSString *action=row[@"action"];CGRect rect=CGRectZero;
+            if([action isEqual:@"none"]){
+                // Status rows must be visible on the custom native detail page,
+                // not just the underlying menu; stay above the fixed poster.
+                NSString *status=row[@"title"];
+                if ([status isKindOfClass:[NSString class]] && status.length) {
+                    [self chromeBox:@"detail-playback-status-bg" rect:CGRectMake(41,510,328,100)
+                              bounds:bounds color:panel corner:9];
+                    [self chromeText:@"detail-playback-status" value:status
+                                rect:CGRectMake(55,520,300,80)
+                              bounds:bounds size:18 shade:.98 wrap:YES];
+                }
+                continue;
+            }
             if(button<3){
                 CGFloat w=(pane-2*gap)/3.;
                 rect=CGRectMake(left+button*(w+gap),420,w,58);button++;

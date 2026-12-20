@@ -490,6 +490,8 @@ int main(void) { @autoreleasepool {
         [JFPlaybackFixture setMode:mode]; JFClient *c=Client(); c.timeout=0.1;
         JFWorker *w=[JFWorker new]; JFMockPlaybackBackend *b=[JFMockPlaybackBackend new]; JFPlaybackController *p=[[JFPlaybackController alloc] initWithClient:c worker:w backend:b];
         CHECK([p playItem:@"movie1" startTicks:0]); CHECK(Wait(^BOOL { return [p.currentState isEqual:@"failed"]; })); CHECK(b.starts==0);
+        CHECK([[p failureKindForItem:@"movie1"] isEqual:p.errorKind]);
+        CHECK([p failureKindForItem:@"another-movie"]==nil);
         if ([mode isEqual:@"401"]) CHECK(!c.hasSession && [p.errorKind isEqual:@"authentication"]);
         if (![mode isEqual:@"401"]) {
             [JFPlaybackFixture setMode:@"normal"];
