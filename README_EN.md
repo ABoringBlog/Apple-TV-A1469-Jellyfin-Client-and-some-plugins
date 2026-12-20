@@ -26,11 +26,21 @@ Each application is independently installable, has its own package ID and releas
 
 > **Phone Remote & Text Input runtime:** the Mac emulates a Companion Link target and relays input to the ATV3 through an SSH tunnel and a loopback-only MobileSubstrate injector. Core remote and text-input paths have physical-device verification.
 
+## ATV3 Universal Bridge / 通用桥接
+
+**Mac 版已发布：** [ATV3 Universal Bridge 0.1.0 Intel DMG](https://github.com/ABoringBlog/Apple-TV-A1469-Jellyfin-Client-and-some-plugins/releases/tag/bridge-v0.1.0-intel)。统一可配置 Bridge，整合 Jellyfin 音频、Weather、Radio、CloudTune/网易云、CloudPhotos/iCloud、iPhone 遥控、音量、录屏等服务；配对/缓存密钥首次设置自动生成，公开版不含私人地址、账号或密钥。**只在 Intel macOS 12.7.6 测试过，其他 macOS 与 Apple Silicon 未验证。**
+
+**Linux/Docker 版开发中**（构建与真机测试中，未发布）；Windows 版随后。
+
+> **English:** The Mac build is released as the [ATV3 Universal Bridge 0.1.0 Intel DMG](https://github.com/ABoringBlog/Apple-TV-A1469-Jellyfin-Client-and-some-plugins/releases/tag/bridge-v0.1.0-intel): one configurable bridge for Jellyfin audio, Weather, Radio, CloudTune, CloudPhotos/iCloud, iPhone Remote, volume and screen recording, with per-user keys generated on first setup and no private addresses, accounts or keys in the public build. **Only tested on Intel macOS 12.7.6; other macOS versions and Apple Silicon are unverified.** Linux/Docker is in development (build and real-device testing, not yet released); Windows follows.
+
+---
+
 ## RetroReel3
 
 **Current ATV3 Jellyfin release: v0.5.102-public1.** **Four Library covers per row / 每行四个 Library**, with corresponding native focus and navigation. Includes newer development UI and playback lifecycle fixes; long-run stability is not certified. **Audio is output by a separate Mac ATV3 Audio Bridge**, while video and UI run on ATV3. The DEB alone cannot supply Mac audio: users need an awake Mac with a compatible paired bridge. Private bridge services and pairing credentials are not included. See [release notes / 发布说明](docs/jellyfin-v0.5.102-public1.md).
 
-![RetroReel3 original app icon](Jellyfin.frappliance/AppIcon.png)
+![RetroReel3 original app icon (own design, not the Jellyfin logo)](Branding/RetroReel3Icon.png)
 
 **RetroReel3 is an independent, unofficial native Jellyfin client for jailbroken Apple TV 3.**
 

@@ -18,6 +18,7 @@ Independent open-source applications for **jailbroken Apple TV 3 (A1469 / AppleT
 | **[Folia for Apple TV 3 / Folia Mac 桥接](Folia/)** | Unofficial Apple TV 3 Folia receiver. **Requires a separate modified Folia app running on an awake Mac**, not a standalone ATV music app / 需要 Mac Bridge | [Source preview](Folia/) |
 | **[Phone Remote & Text Input](PhoneRemoteInput/)** | iPhone Control Center Remote + keyboard input for ATV3 / iPhone 控制中心遥控器 + 手机文字输入 | [phone-remote-input-v1.0.0-public1](https://github.com/ABoringBlog/Apple-TV-A1469-Jellyfin-Client-and-some-plugins/releases/tag/phone-remote-input-v1.0.0-public1) |
 | **[ATV3 DEB Installer](DebInstaller/)** | DEB 配置安装程序 / DEB configurator & installer (Mac GUI / Linux-Docker TUI / Windows GUI, English + 中文; Mac only tested on macOS 12.7) | [deb-installer-v0.2.0-mac](https://github.com/ABoringBlog/Apple-TV-A1469-Jellyfin-Client-and-some-plugins/releases/tag/deb-installer-v0.2.0-mac) |
+| **[ATV3 Universal Bridge](#atv3-universal-bridge--通用桥接)** | Configurable Mac bridge for ATV3 apps (Jellyfin audio, Weather, Radio, CloudTune, CloudPhotos, remote, volume, screen recorder) / ATV3 应用通用可配置桥接 | [bridge-v0.1.0-intel](https://github.com/ABoringBlog/Apple-TV-A1469-Jellyfin-Client-and-some-plugins/releases/tag/bridge-v0.1.0-intel) |
 
 **All apps are free and do not require sponsorship. / 所有应用免费，赞助完全自愿。**
 
@@ -43,11 +44,21 @@ Independent open-source applications for **jailbroken Apple TV 3 (A1469 / AppleT
 
 ---
 
+## ATV3 Universal Bridge / 通用桥接
+
+**Mac 版已发布：** [ATV3 Universal Bridge 0.1.0 Intel DMG](https://github.com/ABoringBlog/Apple-TV-A1469-Jellyfin-Client-and-some-plugins/releases/tag/bridge-v0.1.0-intel)。统一可配置 Bridge，整合 Jellyfin 音频、Weather、Radio、CloudTune/网易云、CloudPhotos/iCloud、iPhone 遥控、音量、录屏等服务；配对/缓存密钥首次设置自动生成，公开版不含私人地址、账号或密钥。**只在 Intel macOS 12.7.6 测试过，其他 macOS 与 Apple Silicon 未验证。**
+
+**Linux/Docker 版开发中**（构建与真机测试中，未发布）；Windows 版随后。
+
+> **English:** The Mac build is released as the [ATV3 Universal Bridge 0.1.0 Intel DMG](https://github.com/ABoringBlog/Apple-TV-A1469-Jellyfin-Client-and-some-plugins/releases/tag/bridge-v0.1.0-intel): one configurable bridge for Jellyfin audio, Weather, Radio, CloudTune, CloudPhotos/iCloud, iPhone Remote, volume and screen recording, with per-user keys generated on first setup and no private addresses, accounts or keys in the public build. **Only tested on Intel macOS 12.7.6; other macOS versions and Apple Silicon are unverified.** Linux/Docker is in development (build and real-device testing, not yet released); Windows follows.
+
+---
+
 ## RetroReel3 (Jellyfin client)
 
 **Current ATV3 Jellyfin release: v0.5.102-public1.** **Four Library covers per row / 每行四个 Library**, with corresponding native focus and navigation. Includes newer development UI and playback lifecycle fixes; long-run stability is not certified. **Audio is output by a separate Mac ATV3 Audio Bridge**, while video and UI run on ATV3. The DEB alone cannot supply Mac audio: users need an awake Mac with a compatible paired bridge. Private bridge services and pairing credentials are not included. See [release notes / 发布说明](docs/jellyfin-v0.5.102-public1.md).
 
-![RetroReel3 original app icon](Jellyfin.frappliance/AppIcon.png)
+![RetroReel3 original app icon (own design, not the Jellyfin logo)](Branding/RetroReel3Icon.png)
 
 **An unofficial native Jellyfin client for jailbroken Apple TV 3 (A1469).**
 
