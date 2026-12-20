@@ -11,9 +11,9 @@
 
 ## Audio is NOT standalone / 声音依赖 Mac
 
-**Apple TV 3 handles native UI/video, but this build's audible playback depends on a separate Mac running the compatible ATV3 Audio Bridge.** This is not a standalone HDMI-audio solution. Keep the Mac awake, ensure compatible bridge software is running, and complete private pairing on a trusted LAN. Neither the privately deployed Mac bridge program nor its keys/credentials are included in the public repository or GitHub release. Without the bridge, video may work but the intended Mac audio will not.
+**Apple TV 3 handles native UI/video, but this build's audible playback depends on a separate Mac running the compatible ATV3 Audio Bridge.** This is not a standalone HDMI-audio solution. Keep the Mac awake, ensure compatible bridge software is running, and complete private pairing on a trusted LAN. Neither the privately deployed Mac bridge program nor its keys/credentials are included in the public repository or GitHub release. For media with a selected audio track, playback is held until the compatible paired bridge has verified the audio cache and committed playback. Without that bridge, the video may not start at all, even when browsing works. The public DEB is not a complete standalone playback setup.
 
-**ATV3 本机负责 UI 和视频，声音依靠另一台 Mac 上的 ATV3 Audio Bridge 运行和输出。** 需要正常运行的 Mac、兼容服务和有效配对。公开安装包不包含私人桥接服务、配对密钥、Jellyfin 账户或媒体。仅安装 DEB 不保证有声音；音画同步和长期稳定性尚未量化保证。
+**ATV3 本机负责 UI 和视频，声音依靠另一台 Mac 上的 ATV3 Audio Bridge 运行和输出。** 需要正常运行的 Mac、兼容服务和有效配对。公开安装包不包含私人桥接服务、配对密钥、Jellyfin 账户或媒体。对于带有已选音轨的媒体，播放器会等待配对桥接服务验证音频缓存并确认开始播放。没有兼容桥接时，即使能正常浏览媒体库，视频也可能完全无法启动；仅安装 DEB 不是完整播放方案。音画同步和长期稳定性尚未量化保证。
 
 ### Mac audio endpoint setup / 桥接地址
 

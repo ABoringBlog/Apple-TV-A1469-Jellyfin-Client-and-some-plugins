@@ -479,6 +479,20 @@ static NSData *JFPosterDataWithInset(NSData *data, BOOL sideInset) {
     else if ([error isEqual:@"request"] && page==JFLibrariesPage && _session.errorCode==403)
         message=@"Library scan denied — Jellyfin administrator required";
     else if ([error isEqual:@"request"]) message=_session.errorCode ? [NSString stringWithFormat:@"Request failed (%ld)",(long)_session.errorCode] : @"Request failed — try again";
+    if (page==JFDetailPage && !message.length) {
+        JFPlaybackController *playback=_session.playback;
+        NSString *failure=[playback failureKindForItem:snapshot[@"detail"][@"Id"]];
+        if (!playback) message=@"Playback unavailable — native player not initialized.";
+        else if ([playback.currentState isEqual:@"setup"]) message=@"Preparing playback…";
+        else if ([failure isEqual:@"audio-bridge"])
+            message=@"Mac audio bridge not ready. Check pairing, connection and audio cache.";
+        else if ([failure isEqual:@"timeout"])
+            message=@"Playback timed out — check the connection and retry.";
+        else if ([failure isEqual:@"transport"])
+            message=@"Playback connection failed — check the network and retry.";
+        else if (failure.length)
+            message=@"Playback failed — check server playback logs and retry.";
+    }
     if (message.length) [rows addObject:Row(message,@"none",NO)];
     if (busy) title=[title stringByAppendingString:@" — Loading…"];
     // Empty libraries, seasons, episodes and zero-result searches have a
@@ -682,9 +696,21 @@ static NSData *JFPosterDataWithInset(NSData *data, BOOL sideInset) {
         }
     }
     else if ([action isEqual:@"logout"]) { [self clearSessionCredential]; [_session signOut]; }
-    else if ([action isEqual:@"play"]) [_session playDetail];
+    else if ([action isEqual:@"play"]) {
+        if ([_session.playback.currentState isEqual:@"setup"]) return;
+        if (![_session playDetail]) {
+            JFPlaybackTrace(_session.playback ? @"UI_PLAY_REJECTED reason=local-rejection" : @"UI_PLAY_REJECTED reason=backend-unavailable");
+            [self setMessage:_session.playback ? @"Playback did not start — try again." : @"Playback unavailable — native player not initialized."];
+            [self refreshView];
+        }
+    }
     else if ([action isEqual:@"pause"]) [_session.playback pause];
-    else if ([action isEqual:@"resume"]) [_session resumeDetailPlayback];
+    else if ([action isEqual:@"resume"]) {
+        if (![_session resumeDetailPlayback]) {
+            [self setMessage:@"Playback did not resume — try again."];
+            [self refreshView];
+        }
+    }
     else if ([action isEqual:@"seek-back"]) [_session.playback seekBySeconds:-300];
     else if ([action isEqual:@"seek-forward"]) [_session.playback seekBySeconds:300];
     else if ([action isEqual:@"audio"]) { if (![_session cycleAudioTrack]) [self setMessage:@"Audio track change failed"]; [self refreshView]; }
