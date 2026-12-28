@@ -102,7 +102,7 @@ def ssh(host, key, command, timeout):
             "-o", "IdentitiesOnly=yes", "-o", "BatchMode=yes",
             "-o", "ConnectTimeout=6", "-o", "ServerAliveInterval=5",
             "-o", "ServerAliveCountMax=2", "-o", "LogLevel=ERROR",
-            "-p",os.environ["ATV_PORT" if host==ATV else "WIN_PORT"],"-o","StrictHostKeyChecking=yes",*(["-o",os.environ["KNOWN"]] if host==ATV else []),host, command]
+            "-p",os.environ["ATV_PORT" if host==ATV else "WIN_PORT"],"-o","StrictHostKeyChecking=yes","-o",os.environ["KNOWN"],host, command]
     t = time.monotonic()
     try:
         p = subprocess.run(argv, stdin=subprocess.DEVNULL,

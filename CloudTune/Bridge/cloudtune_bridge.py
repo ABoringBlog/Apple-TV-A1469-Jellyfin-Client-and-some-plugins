@@ -388,6 +388,10 @@ class Handler(BaseHTTPRequestHandler):
                     if not save_session(result.get('cookie')):
                         return self.respond(502,{'ok':False,'error':'missing_auth_cookie'})
                     with AUTH_LOCK: QR_SESSIONS.pop(token,None)
+                    # A fresh login has a cold, session-scoped library cache.
+                    # Warm it now instead of making the first playlist open
+                    # wait for every playlist/track request to complete.
+                    threading.Thread(target=warm_library,daemon=True,name='library-warm-after-login').start()
                 if code==800:
                     with AUTH_LOCK: QR_SESSIONS.pop(token,None)
                 return self.respond(200,{'ok':True,'status':status})
@@ -452,4 +456,5 @@ class Handler(BaseHTTPRequestHandler):
         return self.respond(404,{'ok':False,'error':'not_found'})
     def log_message(self,*args):pass
 if __name__=='__main__':
+    threading.Thread(target=warm_library,daemon=True,name='library-warm-startup').start()
     ThreadingHTTPServer((os.environ.get('CLOUDTUNE_BIND','0.0.0.0'),PORT),Handler).serve_forever()

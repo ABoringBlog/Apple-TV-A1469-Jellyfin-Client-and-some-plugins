@@ -90,6 +90,11 @@ static NSString *musicPage=@"Home";
 static BOOL musicConsumedMenuPress=NO;
 static NSInteger musicSelected=0;
 static AVPlayer *musicPlayer=nil;
+static BOOL musicMacAudio=NO;
+static BOOL musicMacResumed=NO;
+static NSString *musicMacSession=nil;
+static NSTimeInterval musicMacLastSync=0;
+static void MusicMacRequest(NSString *action,double position);
 static NSString *musicNowPlaying=nil;
 static NSArray *musicLyricsLines=nil;
 static NSString *musicLyricSongID=nil;
@@ -231,6 +236,9 @@ static void MusicStopPlayback(void) {
         [[NSNotificationCenter defaultCenter] removeObserver:musicObserver name:AVPlayerItemDidPlayToEndTimeNotification object:musicPlayer.currentItem];
         /* Status is polled on the main run loop; do not register KVO without observeValueForKeyPath:. */
     }
+    if (musicMacAudio && musicMacSession)MusicMacRequest(@"stop",0);
+    musicMacAudio=NO;musicMacResumed=NO;musicMacLastSync=0;
+    [musicMacSession release];musicMacSession=nil;
     [musicPlayer pause];[musicPlayer release];musicPlayer=nil;musicPaused=NO;musicReady=NO;
 }
 static void MusicPlayStation(id controller,NSDictionary *item) {
@@ -238,8 +246,17 @@ static void MusicPlayStation(id controller,NSDictionary *item) {
     NSURL *url=[stream isKindOfClass:[NSString class]]?[NSURL URLWithString:stream]:nil;
     if (!url || ![@[@"http",@"https"] containsObject:[url.scheme lowercaseString]]) {musicStatus=CloudTuneL(@"该歌曲无法播放", @"This track cannot be played");return;}
     MusicStopPlayback();
+    id mac=[item objectForKey:@"mac_ready"];
+    NSString *session=[item objectForKey:@"mac_session"];
+    musicMacAudio=[mac respondsToSelector:@selector(boolValue)] && [mac boolValue] &&
+         [session isKindOfClass:[NSString class]] && [session length]>0;
+    if(musicMacAudio)musicMacSession=[session copy];
     AVPlayerItem *playerItem=[AVPlayerItem playerItemWithURL:url];
     musicPlayer=[[AVPlayer playerWithPlayerItem:playerItem] retain];
+    /* The ATV player remains the clock/control source. When the Bridge host
+       prepared Mac audio, route audible playback there (the ATV may have no
+       audio device); otherwise fall back to local ATV audio. */
+    musicPlayer.volume=musicMacAudio?0.0f:1.0f;
     if (!musicObserver)musicObserver=[[MusicPlaybackMonitor alloc]init];
     [[NSNotificationCenter defaultCenter] addObserver:musicObserver selector:@selector(playerFailed:) name:AVPlayerItemFailedToPlayToEndTimeNotification object:playerItem];
     [[NSNotificationCenter defaultCenter] addObserver:musicObserver selector:@selector(playerEnded:) name:AVPlayerItemDidPlayToEndTimeNotification object:playerItem];
@@ -262,14 +279,38 @@ static void MusicPlayStation(id controller,NSDictionary *item) {
 }
 
 static NSString *MusicEscape(NSString *s) { return [[s stringByAddingPercentEscapesUsingEncoding:NSUTF8StringEncoding] stringByReplacingOccurrencesOfString:@"+" withString:@"%2B"]; }
-static NSDictionary *MusicAPI(NSString *path) {
+static NSDictionary *MusicAPIWithTimeout(NSString *path,NSTimeInterval timeout) {
     NSURL *url=CloudTuneBridgeURL(path);
     if (!url) return nil;
-    NSMutableURLRequest *req=[NSMutableURLRequest requestWithURL:url cachePolicy:NSURLRequestReloadIgnoringLocalCacheData timeoutInterval:12];
+    NSMutableURLRequest *req=[NSMutableURLRequest requestWithURL:url cachePolicy:NSURLRequestReloadIgnoringLocalCacheData timeoutInterval:timeout];
     NSData *data=[NSURLConnection sendSynchronousRequest:req returningResponse:NULL error:NULL];
     if (!data) return nil;
     id result=[NSJSONSerialization JSONObjectWithData:data options:0 error:NULL];
     return [result isKindOfClass:[NSDictionary class]] ? result : nil;
+}
+static NSDictionary *MusicAPI(NSString *path){return MusicAPIWithTimeout(path,12);}
+static void MusicMacRequest(NSString *action,double position) {
+    if(!musicMacAudio || !musicMacSession)return;
+    NSString *session=[musicMacSession copy];
+    NSString *path=[[NSString stringWithFormat:@"/v1/music/mac/%@?session=%@&position=%.3f",action,session,isfinite(position)?MAX(0.0,position):0.0] copy];
+    BOOL mustRecover=[action isEqualToString:@"resume"] || [action isEqualToString:@"sync"] || [action isEqualToString:@"seek"];
+    static dispatch_queue_t musicMacControlQueue=nil;
+    if(!musicMacControlQueue)musicMacControlQueue=dispatch_queue_create("atv3.cloudtune.mac-audio-control",DISPATCH_QUEUE_SERIAL);
+    dispatch_async(musicMacControlQueue,^{
+        NSAutoreleasePool *pool=[[NSAutoreleasePool alloc]init];
+        NSDictionary *response=MusicAPI(path);
+        if(mustRecover && ![[response objectForKey:@"ok"] boolValue]){
+            dispatch_async(dispatch_get_main_queue(),^{
+                if(musicMacAudio && [musicMacSession isEqualToString:session]){
+                    musicMacAudio=NO;musicMacResumed=NO;
+                    if(musicPlayer)musicPlayer.volume=1.0f;
+                    musicStatus=CloudTuneL(@"Mac 播放连接中断，已切回 ATV 音频", @"Mac playback interrupted. Switched to ATV audio");
+                }
+            });
+        }
+        [pool drain];
+    });
+    [session release];[path release];
 }
 static NSArray *musicSavedPlaylists=nil;
 static NSMutableDictionary *musicSafeTrackCache=nil;
@@ -324,8 +365,24 @@ static void MusicLibraryResult(id self,SEL cmd,id payload) {
     (void)cmd;
     NSString *kind=[payload objectForKey:@"kind"];
     NSDictionary *reply=[payload objectForKey:@"reply"];
-    if(![[reply objectForKey:@"ok"] boolValue] || [[reply objectForKey:@"loading"] boolValue]){
-        if([kind isEqual:@"playlists"] && [musicPage isEqual:@"Playlists"]){musicLoading=NO;musicStatus=CloudTuneL(@"歌单加载失败，请返回重试", @"Failed to load playlists. Go back and retry");MusicRefresh(self,NULL);}
+    if([[reply objectForKey:@"loading"] boolValue]){
+        /* The Bridge returns immediately on a cold cache and builds it in the
+           background. Keep polling instead of leaving a stale loading label. */
+        musicLoading=YES;
+        if([kind isEqual:@"tracks"] && [musicPage isEqual:@"Tracks"])
+            musicStatus=CloudTuneL(@"正在建立歌曲缓存…", @"Building track cache...");
+        else if([kind isEqual:@"playlists"] && [musicPage isEqual:@"Playlists"])
+            musicStatus=CloudTuneL(@"正在建立歌单缓存…", @"Building playlist cache...");
+        MusicRefresh(self,NULL);
+        return;
+    }
+    if(![[reply objectForKey:@"ok"] boolValue]){
+        musicLoading=NO;
+        if([kind isEqual:@"playlists"] && [musicPage isEqual:@"Playlists"])
+            musicStatus=CloudTuneL(@"歌单加载失败，请返回重试", @"Failed to load playlists. Go back and retry");
+        else if([kind isEqual:@"tracks"] && [musicPage isEqual:@"Tracks"])
+            musicStatus=CloudTuneL(@"歌曲加载失败，请返回重试", @"Failed to load tracks. Go back and retry");
+        MusicRefresh(self,NULL);
         return;
     }
     if([kind isEqual:@"playlists"]){
@@ -404,6 +461,10 @@ static void MusicPlaybackResolved(id controller,SEL cmd,id payload) {
     if ([[reply objectForKey:@"ok"] boolValue] && [[reply objectForKey:@"url_resolved"] isKindOfClass:[NSString class]]) {
         NSMutableDictionary *play=[NSMutableDictionary dictionaryWithDictionary:item];
         [play setObject:[reply objectForKey:@"url_resolved"] forKey:@"url_resolved"];
+        if([[reply objectForKey:@"mac_ready"] boolValue] && [[reply objectForKey:@"mac_session"] isKindOfClass:[NSString class]]){
+            [play setObject:@YES forKey:@"mac_ready"];
+            [play setObject:[reply objectForKey:@"mac_session"] forKey:@"mac_session"];
+        }
         MusicPlayStation(controller,play);
     } else musicStatus=CloudTuneL(@"无法播放：资源不可用或账号没有授权", @"Cannot play: unavailable or not authorized for this account");
     MusicRefresh(controller,NULL);
@@ -414,6 +475,19 @@ static void MusicResolveTrackBackground(id controller,id request) {
     NSString *song=[selected objectForKey:@"id"];
     if([song isKindOfClass:[NSString class]] && song.length){
         NSDictionary *response=MusicAPI([NSString stringWithFormat:@"/v1/music/tracks/%@/playback?quality=exhigh",MusicEscape(song)]);
+        if([[response objectForKey:@"ok"] boolValue]){
+            NSString *session=[request objectForKey:@"mac_session"];
+            if([session isKindOfClass:[NSString class]] && session.length){
+                NSDictionary *ready=MusicAPIWithTimeout([NSString stringWithFormat:
+                    @"/v1/music/mac/prepare?id=%@&quality=exhigh&session=%@",MusicEscape(song),session],50);
+                if([[ready objectForKey:@"ready"] boolValue]){
+                    NSMutableDictionary *forward=[NSMutableDictionary dictionaryWithDictionary:response];
+                    [forward setObject:@YES forKey:@"mac_ready"];
+                    [forward setObject:session forKey:@"mac_session"];
+                    response=forward;
+                }
+            }
+        }
         NSDictionary *payload=@{@"item":selected,@"reply":response?:@{},@"generation":[request objectForKey:@"generation"]};
         [controller performSelectorOnMainThread:NSSelectorFromString(@"cloudtunePlaybackResolved:") withObject:payload waitUntilDone:NO];
     }
@@ -438,7 +512,8 @@ static void MusicQueuePlay(id controller) {
     }
     musicActiveController=controller;
     musicStatus=CloudTuneL(@"正在获取歌曲播放地址…", @"Resolving playback URL...");
-    NSDictionary *request=@{@"item":[musicQueue objectAtIndex:musicQueueIndex],@"generation":@(musicPlayGeneration)};
+    NSString *macSession=[NSString stringWithFormat:@"%lld%06lu",(long long)[[NSDate date] timeIntervalSince1970],(unsigned long)(musicPlayGeneration%1000000)];
+    NSDictionary *request=@{@"item":[musicQueue objectAtIndex:musicQueueIndex],@"generation":@(musicPlayGeneration),@"mac_session":macSession};
     [NSThread detachNewThreadSelector:NSSelectorFromString(@"cloudtuneResolveTrack:") toTarget:controller withObject:request];
     NSMutableArray *ids=[NSMutableArray array];
     for(NSInteger i=musicQueueIndex+1;i<(NSInteger)[musicQueue count] && i<=musicQueueIndex+3;i++){
@@ -1652,7 +1727,19 @@ static void MusicTimerFire(id self, SEL cmd, id timer)
     if (musicPlayer && !musicPaused) {
         AVPlayerItem *item=musicPlayer.currentItem;
         if (item.status==AVPlayerItemStatusReadyToPlay && musicPlayer.rate>0.0f) {
-            musicReady=YES;musicRetryCount=0;musicStatus=CloudTuneL(@"正在播放", @"Playing");
+            musicReady=YES;musicRetryCount=0;musicStatus=musicMacAudio?CloudTuneL(@"正在 Mac 上播放", @"Playing on Mac"):CloudTuneL(@"正在播放", @"Playing");
+            if(musicMacAudio && musicMacSession){
+                double elapsed=CMTimeGetSeconds(musicPlayer.currentTime);
+                if(isfinite(elapsed)&&elapsed>=0){
+                    if(!musicMacResumed){
+                        musicMacResumed=YES;musicMacLastSync=now;
+                        MusicMacRequest(@"resume",elapsed);
+                    }else if(now-musicMacLastSync>=3.0){
+                        musicMacLastSync=now;
+                        MusicMacRequest(@"sync",elapsed);
+                    }
+                }
+            }
         } else if (item.status==AVPlayerItemStatusFailed || (now-musicStartedAt>25.0 && !musicReady)) {
             if (musicRetryCount<3 && now>=musicNextRetry && musicPlayingStation) {
                 NSDictionary *station=[musicPlayingStation retain];
@@ -1666,7 +1753,8 @@ static void MusicTimerFire(id self, SEL cmd, id timer)
         musicQRBusy=YES;musicLastQRCheck=now;
         [NSThread detachNewThreadSelector:NSSelectorFromString(@"cloudtuneQRCheck:") toTarget:self withObject:nil];
     }
-    if(musicMirrorActive && now-musicLastMirrorPoll>8.0){
+    NSTimeInterval mirrorPollInterval=(musicLoading && ([musicPage isEqual:@"Playlists"] || [musicPage isEqual:@"Tracks"]))?2.0:8.0;
+    if(musicMirrorActive && now-musicLastMirrorPoll>mirrorPollInterval){
         musicLastMirrorPoll=now;
         if([musicPage isEqual:@"Playlists"]){
             [NSThread detachNewThreadSelector:NSSelectorFromString(@"cloudtunePlaylistsLoad:") toTarget:self withObject:nil];
@@ -1946,7 +2034,7 @@ static void MusicFullscreenActivate(id self){
         MusicRefresh(self,NULL);return;
     }
     if(musicPlayerFocus==3){musicShowingQueue=!musicShowingQueue;musicQueueFocus=MIN(MAX(musicQueueIndex+1,0),(NSInteger)musicQueue.count-1);MusicRefresh(self,NULL);return;}
-    if(musicPlayer){musicPaused=!musicPaused;if(musicPaused)[musicPlayer pause];else [musicPlayer play];MusicRefresh(self,NULL);}
+    if(musicPlayer){musicPaused=!musicPaused;if(musicPaused)[musicPlayer pause];else [musicPlayer play];if(musicMacAudio)MusicMacRequest(musicPaused?@"pause":@"resume",CMTimeGetSeconds(musicPlayer.currentTime));MusicRefresh(self,NULL);}
 }
 static void MusicRecommendFocus(id controller);
 static void MusicListReceived(id self,SEL cmd,id payload){
@@ -2031,9 +2119,15 @@ static void MusicShortConfirm(id self){
 }
 static void MusicSingleOKFallback(id self,SEL cmd,id token){
     (void)cmd;
-    if([token unsignedIntegerValue]!=musicSingleOKToken || musicOKDownAt>0)return;
-    if(musicOKDownAt>0)return;
+    /* Legacy/DMAP Select can be press-only: no release event ever arrives.
+       This runs just after the long-press check. If the press is still
+       unmatched and no paired 22/23 event handled it, treat it as a short
+       confirm; otherwise first playback can never start. */
+    if([token unsignedIntegerValue]!=musicSingleOKToken || musicOKDownAt<=0 || musicOKHoldDone)return;
     if([NSDate timeIntervalSinceReferenceDate]-musicLastPairAt<0.7)return;
+    musicOKDownAt=0;
+    musicOKHoldToken++;
+    musicOKHoldDone=NO;
     MusicShortConfirm(self);
 }
 static void MusicOKReset(id self,SEL cmd,id token){
@@ -2117,7 +2211,7 @@ static void MusicChoose(id controller) {
         [musicSavedPlaylists release];musicSavedPlaylists=[musicRows copy];
         musicSavedPlaylistIndex=musicSelected;
         [musicSelectedPlaylistID release];musicSelectedPlaylistID=[identifier copy];
-        musicPage=@"Tracks";musicSelected=0;musicStatus=CloudTuneL(@"正在读取歌曲缓存…", @"Loading cached tracks...");
+        musicPage=@"Tracks";musicSelected=0;musicLoading=YES;musicStatus=CloudTuneL(@"正在读取歌曲缓存…", @"Loading cached tracks...");
         NSArray *cached=[musicSafeTrackCache objectForKey:identifier];
         [musicRows release];musicRows=[[NSMutableArray alloc]initWithArray:cached?:@[]];
         [NSThread detachNewThreadSelector:NSSelectorFromString(@"cloudtuneTracksLoad:") toTarget:controller withObject:nil];return;
@@ -2130,7 +2224,8 @@ static void MusicChoose(id controller) {
         if(musicPlayer && [candidateID isKindOfClass:[NSString class]] && [candidateID isEqualToString:playingID]) {
             musicPaused=!musicPaused;
             if(musicPaused){[musicPlayer pause];musicStatus=CloudTuneL(@"已暂停", @"Paused");}
-            else {[musicPlayer play];musicStatus=CloudTuneL(@"正在播放", @"Playing");}
+            else {[musicPlayer play];musicStatus=musicMacAudio?CloudTuneL(@"正在 Mac 上播放", @"Playing on Mac"):CloudTuneL(@"正在播放", @"Playing");}
+            if(musicMacAudio)MusicMacRequest(musicPaused?@"pause":@"resume",CMTimeGetSeconds(musicPlayer.currentTime));
             return;
         }
         [musicQueue release];musicQueue=[musicRows copy];musicQueueIndex=musicSelected;
@@ -2213,8 +2308,9 @@ static BOOL MusicEvent(id self, SEL cmd, id event)
             musicOKHoldDone=NO;
             musicOKHoldToken++;
             [self performSelector:NSSelectorFromString(@"cloudtuneOKHold:") withObject:@(musicOKHoldToken) afterDelay:0.7];
-            // Legacy DMAP select may never send release. Keep its short-click fallback.
-            [self performSelector:NSSelectorFromString(@"cloudtuneSingleOKFallback:") withObject:@(musicSingleOKToken) afterDelay:0.48];
+            // Legacy DMAP select may never send release. Run the short-click
+            // fallback just after the 0.7s long-press check above.
+            [self performSelector:NSSelectorFromString(@"cloudtuneSingleOKFallback:") withObject:@(musicSingleOKToken) afterDelay:0.78];
         } else if(value==0 && musicOKDownAt>0){
             BOOL quick=!musicOKHoldDone && ([NSDate timeIntervalSinceReferenceDate]-musicOKDownAt<0.7);
             musicOKDownAt=0;
@@ -2261,7 +2357,7 @@ static BOOL MusicEvent(id self, SEL cmd, id event)
                 if(!isfinite(current))current=0;
                 Float64 target=MAX(0,current+(action==7?10:-10));
                 if(isfinite(duration)&&duration>0)target=MIN(duration,target);
-                [musicPlayer seekToTime:CMTimeMakeWithSeconds(target,600)];MusicRefresh(self,NULL);
+                [musicPlayer seekToTime:CMTimeMakeWithSeconds(target,600)];if(musicMacAudio)MusicMacRequest(@"seek",target);MusicRefresh(self,NULL);
             }
             return YES;
         }
@@ -2271,7 +2367,7 @@ static BOOL MusicEvent(id self, SEL cmd, id event)
             if(!isfinite(pos))pos=0;
             Float64 newPos=MAX(0,pos+(action==7?10:-10));
             if(isfinite(duration)&&duration>0)newPos=MIN(duration,newPos);
-            [musicPlayer seekToTime:CMTimeMakeWithSeconds(newPos,600)];
+            [musicPlayer seekToTime:CMTimeMakeWithSeconds(newPos,600)];if(musicMacAudio)MusicMacRequest(@"seek",newPos);
             musicStatus=CloudTuneL(@"已跳转播放进度", @"Playback position updated");
         }
         else if ((action==9 || action==10 || action==11 || action==12) && [musicQueue count]) {

@@ -65,13 +65,95 @@ static id radioObserver=nil;
 static NSTimeInterval radioNextRetry=0;
 static NSTimeInterval radioStartedAt=0;
 static BOOL radioReady=NO;
+/* Mac audio bridge: the ATV may have no audio output device, so playback
+   audio is produced by the bridge host (Mac) via the radio mac endpoints.
+   AVPlayer playback is only a fallback when the bridge cannot prepare. */
+static NSString *radioMacSession=nil;
+static BOOL radioMacActive=NO;
+static BOOL radioMacPreparing=NO;
+static BOOL radioMacStatusInFlight=NO;
+static id radioControllerRef=nil;
 static void RadioRefresh(id self, SEL cmd);
 static void RadioPlayStation(id controller,NSDictionary *item);
+static void RadioPlayLocalStation(id controller,NSDictionary *item);
+static NSString *RadioMacEscape(NSString *s) { return [[s stringByAddingPercentEscapesUsingEncoding:NSUTF8StringEncoding] stringByReplacingOccurrencesOfString:@"+" withString:@"%2B"]; }
+static NSDictionary *RadioMacRequest(NSString *path,NSTimeInterval timeout) {
+    NSURL *url=RadioBridgeURL(path);
+    if (!url) return nil;
+    NSMutableURLRequest *req=[NSMutableURLRequest requestWithURL:url cachePolicy:NSURLRequestReloadIgnoringLocalCacheData timeoutInterval:timeout];
+    NSData *data=[NSURLConnection sendSynchronousRequest:req returningResponse:NULL error:NULL];
+    if (!data) return nil;
+    id result=[NSJSONSerialization JSONObjectWithData:data options:0 error:NULL];
+    return [result isKindOfClass:[NSDictionary class]] ? result : nil;
+}
 @interface RadioPlaybackMonitor : NSObject
 - (void)playerFailed:(NSNotification *)note;
 - (void)playerStatus:(NSNotification *)note;
+- (void)macPrepareThread:(NSDictionary *)item;
+- (void)macControlThread:(NSString *)action;
+- (void)macStatusThread:(id)unused;
+- (void)macFallback:(NSDictionary *)item;
 @end
 @implementation RadioPlaybackMonitor
+- (void)macFallback:(NSDictionary *)item {
+    if (!radioMacActive && !radioMacPreparing) RadioPlayLocalStation(radioControllerRef,item);
+}
+- (void)macPrepareThread:(NSDictionary *)item {
+    NSAutoreleasePool *pool=[[NSAutoreleasePool alloc]init];
+    NSString *uuid=[item objectForKey:@"stationuuid"];
+    NSString *session=nil;
+    @synchronized([NSObject class]) { session=[radioMacSession copy]; }
+    NSDictionary *result=nil;
+    if ([uuid isKindOfClass:[NSString class]] && [uuid length] && [session length]) {
+        NSString *path=[NSString stringWithFormat:@"/v1/radio/mac/prepare?station=%@&session=%@",
+                        RadioMacEscape(uuid),RadioMacEscape(session)];
+        result=RadioMacRequest(path,20);
+    }
+    BOOL ok=[[result objectForKey:@"ok"] boolValue];
+    BOOL current=NO;
+    @synchronized([NSObject class]) {
+        current=[session isEqual:radioMacSession];
+        if (current) {
+            radioMacPreparing=NO;
+            if (ok) {
+                radioMacActive=YES;radioReady=YES;radioRetryCount=0;
+                radioStatus=RadioL(@"正在播放", @"Playing");
+            }
+        }
+    }
+    if (!current && ok && [session length]) {
+        /* Superseded while preparing: stop the orphan Mac session. */
+        RadioMacRequest([NSString stringWithFormat:@"/v1/radio/mac/stop?session=%@",RadioMacEscape(session)],5);
+    } else if (current && !ok) {
+        NSLog(@"Radio: Mac audio prepare failed, falling back to local playback");
+        [self performSelectorOnMainThread:@selector(macFallback:) withObject:item waitUntilDone:NO];
+    }
+    [session release];
+    [pool drain];
+}
+- (void)macControlThread:(NSString *)action {
+    NSAutoreleasePool *pool=[[NSAutoreleasePool alloc]init];
+    NSString *session=nil;
+    @synchronized([NSObject class]) { session=[radioMacSession copy]; }
+    if ([session length] && [action length]) {
+        RadioMacRequest([NSString stringWithFormat:@"/v1/radio/mac/%@?session=%@",
+                         action,RadioMacEscape(session)],5);
+    }
+    [session release];
+    [pool drain];
+}
+- (void)macStatusThread:(id)unused {
+    (void)unused;
+    NSAutoreleasePool *pool=[[NSAutoreleasePool alloc]init];
+    NSString *session=nil;
+    @synchronized([NSObject class]) { session=[radioMacSession copy]; }
+    if ([session length]) {
+        RadioMacRequest([NSString stringWithFormat:@"/v1/radio/mac/status?session=%@",RadioMacEscape(session)],5);
+    }
+    @synchronized([NSObject class]) { radioMacStatusInFlight=NO; }
+    [session release];
+    [pool drain];
+}
 - (void)playerFailed:(NSNotification *)note {
     NSError *error=[[note userInfo] objectForKey:AVPlayerItemFailedToPlayToEndTimeErrorKey];
     radioStatus=[NSString stringWithFormat:RadioL(@"播放失败：%@", @"Playback failed: %@"),error.localizedDescription?:RadioL(@"未知错误", @"Unknown error")];
@@ -85,17 +167,24 @@ static void RadioPlayStation(id controller,NSDictionary *item);
 }
 @end
 static void RadioStopPlayback(void) {
+    if ((radioMacActive || radioMacPreparing) && radioObserver) {
+        [NSThread detachNewThreadSelector:@selector(macControlThread:) toTarget:radioObserver withObject:@"stop"];
+    }
+    @synchronized([NSObject class]) {
+        radioMacActive=NO;radioMacPreparing=NO;
+        [radioMacSession release];radioMacSession=nil;
+    }
     if (radioPlayer.currentItem && radioObserver) {
         [[NSNotificationCenter defaultCenter] removeObserver:radioObserver name:AVPlayerItemFailedToPlayToEndTimeNotification object:radioPlayer.currentItem];
         /* Status is polled on the main run loop; do not register KVO without observeValueForKeyPath:. */
     }
     [radioPlayer pause];[radioPlayer release];radioPlayer=nil;radioPaused=NO;radioReady=NO;
 }
-static void RadioPlayStation(id controller,NSDictionary *item) {
+static void RadioPlayLocalStation(id controller,NSDictionary *item) {
+    (void)controller;
     NSString *stream=[item objectForKey:@"url_resolved"];
     NSURL *url=[stream isKindOfClass:[NSString class]]?[NSURL URLWithString:stream]:nil;
     if (!url || ![@[@"http",@"https"] containsObject:[url.scheme lowercaseString]]) {radioStatus=RadioL(@"该电台无法播放", @"This station cannot be played");return;}
-    RadioStopPlayback();
     AVPlayerItem *playerItem=[AVPlayerItem playerItemWithURL:url];
     radioPlayer=[[AVPlayer playerWithPlayerItem:playerItem] retain];
     if (!radioObserver)radioObserver=[[RadioPlaybackMonitor alloc]init];
@@ -103,9 +192,33 @@ static void RadioPlayStation(id controller,NSDictionary *item) {
     /* Status polling avoids KVO crashes on legacy ATV3 AVFoundation. */
     [radioPlayer play];
     radioStartedAt=[NSDate timeIntervalSinceReferenceDate];radioReady=NO;
+    radioStatus=RadioL(@"正在连接电台…", @"Connecting to station...");
+}
+static void RadioPlayStation(id controller,NSDictionary *item) {
+    NSString *stream=[item objectForKey:@"url_resolved"];
+    NSString *uuid=[item objectForKey:@"stationuuid"];
+    BOOL hasStream=[stream isKindOfClass:[NSString class]] && [stream length]>0;
+    BOOL hasUUID=[uuid isKindOfClass:[NSString class]] && [uuid length]>0;
+    if (!hasStream && !hasUUID) {radioStatus=RadioL(@"该电台无法播放", @"This station cannot be played");return;}
+    RadioStopPlayback();
+    if (!radioObserver)radioObserver=[[RadioPlaybackMonitor alloc]init];
+    [radioControllerRef release];radioControllerRef=[controller retain];
     [radioPlayingStation release];radioPlayingStation=[item copy];
     [radioNowPlaying release];radioNowPlaying=[[item objectForKey:@"name"] copy];
     radioStatus=RadioL(@"正在连接电台…", @"Connecting to station...");radioPaused=NO;
+    radioStartedAt=[NSDate timeIntervalSinceReferenceDate];radioReady=NO;
+    if (hasUUID && RadioBridgeBaseURLString()) {
+        /* Audio comes from the bridge host (Mac); local playback is only
+           the fallback if Mac prepare fails. */
+        @synchronized([NSObject class]) {
+            [radioMacSession release];
+            radioMacSession=[[NSString stringWithFormat:@"%lld",(long long)([[NSDate date] timeIntervalSince1970]*1000.0)] copy];
+            radioMacPreparing=YES;radioMacActive=NO;
+        }
+        [NSThread detachNewThreadSelector:@selector(macPrepareThread:) toTarget:radioObserver withObject:item];
+    } else {
+        RadioPlayLocalStation(controller,item);
+    }
     [NSThread detachNewThreadSelector:NSSelectorFromString(@"internetradioRecordPlayed:") toTarget:controller withObject:item];
 }
 
@@ -1087,6 +1200,12 @@ static void RadioTimerFire(id self, SEL cmd, id timer)
     (void)timer;
 
     NSTimeInterval now=[NSDate timeIntervalSinceReferenceDate];
+    if (radioMacActive && !radioPaused && radioObserver && !radioMacStatusInFlight) {
+        /* Keep the Mac audio session alive (server watchdog stops it
+           after ~8s without a status poll). */
+        radioMacStatusInFlight=YES;
+        [NSThread detachNewThreadSelector:@selector(macStatusThread:) toTarget:radioObserver withObject:nil];
+    }
     if (radioPlayer && !radioPaused) {
         AVPlayerItem *item=radioPlayer.currentItem;
         if (item.status==AVPlayerItemStatusReadyToPlay && radioPlayer.rate>0.0f) {
@@ -1264,9 +1383,11 @@ static BOOL RadioEvent(id self, SEL cmd, id event)
 {
     NSInteger action=0,value=0,origin=0;
     if (RadioEventInteger(event,@"originator",&origin)&&origin==1&&RadioEventInteger(event,@"remoteAction",&action)&&RadioEventInteger(event,@"value",&value)&&value==1) {
-        if ((action==22||action==23||action==24) && radioPlayer) {
+        if ((action==22||action==23||action==24) && (radioPlayer || radioMacActive)) {
             radioPaused=!radioPaused;
-            if (radioPaused)[radioPlayer pause];else [radioPlayer play];
+            if (radioMacActive && radioObserver) {
+                [NSThread detachNewThreadSelector:@selector(macControlThread:) toTarget:radioObserver withObject:radioPaused?@"pause":@"resume"];
+            } else if (radioPaused)[radioPlayer pause];else [radioPlayer play];
             radioStatus=radioPaused?RadioL(@"已暂停", @"Paused"):RadioL(@"正在播放", @"Playing");
         }
         else if ([radioPage isEqual:@"Search"] && (action==3||action==4)) {NSInteger count=[radioAlphabet length];radioLetterIndex=(radioLetterIndex+(action==3?-1:1)+count)%count;}

@@ -1299,7 +1299,13 @@ static void WeatherTimerFire(id self, SEL cmd, id timer)
     (void)cmd;
     (void)timer;
 
-    WeatherUpdateTextControls(self);
+    /* The rendered bitmap is the sole content layer: it already draws
+       location, temperature, condition, details, sunrise/sunset and the
+       hourly/daily cards. The BRTextControl overlay duplicated the same
+       strings at slightly different positions/fonts, which showed on
+       device as two overlapping copies. Do not re-add text controls
+       unless the bitmap stops drawing that content. */
+    WeatherUpdateFullscreenControl(self);
     NSTimeInterval now=[NSDate timeIntervalSinceReferenceDate];
     if (!WeatherSnapshot() || (now-weatherCachedAt)>=45.0) WeatherFetchAsync(self);
 }
@@ -1318,7 +1324,10 @@ static void WeatherBackgroundFetch(id self, SEL cmd, id unused)
 static void WeatherApplyFreshData(id self, SEL cmd)
 {
     (void)cmd;
-    NSLog(@"Weather: data updated; bitmap refresh deferred to next open");
+    /* Bitmap-only refresh; see WeatherTimerFire for why the text-control
+       overlay must not be updated (duplicate overlapping content). */
+    WeatherUpdateFullscreenControl(self);
+    NSLog(@"Weather: data updated; bitmap refreshed");
 }
 
 static void WeatherEnsureTimerSelector(void);
@@ -1352,6 +1361,13 @@ static id WeatherControllerInit(id self, SEL cmd)
                              &weatherTimerKey,
                              timer,
                              OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+
+    /* Fetch immediately on open when there is no snapshot yet (or it is
+       stale); otherwise first open after a cache clear shows the 0 C
+       placeholder until the 60 s timer fires. */
+    if (!WeatherSnapshot() ||
+        ([NSDate timeIntervalSinceReferenceDate] - weatherCachedAt) >= 45.0)
+        WeatherFetchAsync(self);
 
     NSLog(@"Weather: controller initialized");
 

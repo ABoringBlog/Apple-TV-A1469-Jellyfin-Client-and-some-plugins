@@ -148,9 +148,9 @@ class MacRadioAudio:
 
     def _watchdog(self):
         while True:
-            time.sleep(4)
+            time.sleep(2)
             with self.lock:
-                if self.session and time.monotonic()-self.last_seen > 24:
+                if self.session and time.monotonic()-self.last_seen > 8:
                     try:self._request({"action": "stop", "session": self.session})
                     except Exception:pass
                     self.session = ""

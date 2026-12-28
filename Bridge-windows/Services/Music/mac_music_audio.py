@@ -158,9 +158,9 @@ class MacMusicAudio:
 
     def _watchdog(self):
         while True:
-            time.sleep(3)
+            time.sleep(2)
             with self.lock:
-                if self.session and self.playing and time.monotonic() - self.last_seen > 18:
+                if self.session and self.playing and time.monotonic() - self.last_seen > 8:
                     try:
                         self._request({"action": "stop", "session": self.session})
                     except Exception:

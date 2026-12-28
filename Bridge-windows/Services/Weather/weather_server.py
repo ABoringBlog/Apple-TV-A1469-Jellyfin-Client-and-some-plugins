@@ -73,7 +73,7 @@ def fetch():
       'humidity':c.get('relative_humidity_2m'),'wind_kmh':c.get('wind_speed_10m'),
       'wind_direction':c.get('wind_direction_10m'),'wind_gust_kmh':c.get('wind_gusts_10m'),
       'is_day':c.get('is_day'),'updated':c.get('time') or datetime.datetime.now().astimezone().isoformat(),
-      'hourly':rows(h,['temperature_2m','apparent_temperature','weather_code','precipitation_probability','wind_speed_10m','is_day'],24),
+      'hourly':rows(h,['temperature_2m','apparent_temperature','weather_code','precipitation_probability','wind_speed_10m','is_day'],48),  # 48h so late-evening hourly view crosses midnight
       'daily':rows(d,['weather_code','temperature_2m_max','temperature_2m_min','precipitation_probability_max','sunrise','sunset','wind_speed_10m_max'],7)}
     _cache=payload; _cache_time=now
     try:
