@@ -1,0 +1,17 @@
+services:
+  cloudphotos-chromium:
+    build: .
+    image: local/atv3-cloudphotos-chromium:latest
+    restart: "no"
+    shm_size: "512m"
+    environment:
+      CLOUDPHOTOS_URL: "https://www.icloud.com/photos"
+    ports:
+      - "127.0.0.1:39222:9223"
+      - "0.0.0.0:39301:6080"
+    volumes:
+      - ./state/chromium:/data
+      - ./state/vnc-password:/run/secrets/vnc-password:ro
+      - ./state/novnc.pem:/run/secrets/novnc.pem:ro
+    mem_limit: 2g
+    cpus: 1.5
