@@ -132,9 +132,9 @@ The legacy network/presentation probes are **disabled unless explicitly enabled*
 
 ### License and third-party rights / 许可证与第三方权利
 
-The original RetroReel3 and Clock source code and project documentation authored by ABoringBlog are released under the [MIT License](LICENSE). Third-party assets, logos, trademarks, Apple system frameworks and the Jellyfin name or logo are not relicensed by this repository. This is an independent community client, not an official Jellyfin project. Check the rights to any included third-party graphics before reuse or redistribution.
+The original RetroReel3 and Clock source code and project documentation authored by ABoringBlog are released under the [PolyForm Noncommercial 1.0.0](LICENSE). Commercial use outside the permitted purposes requires separate permission from the copyright holder. Third-party assets, logos, trademarks, Apple system frameworks and the Jellyfin name or logo are not relicensed by this repository. This is an independent community client, not an official Jellyfin project. Check the rights to any included third-party graphics before reuse or redistribution.
 
-ABoringBlog 原创的 RetroReel3、Clock 源码及项目文档采用 [MIT License](LICENSE)。MIT 授权不涵盖第三方素材、商标、Apple 系统框架及 Jellyfin 名称/标志。本项目为独立社区客户端，并非 Jellyfin 官方项目。复用或重新分发第三方图像前请确认授权。
+ABoringBlog 原创的 RetroReel3、Clock 源码及项目文档采用 [PolyForm Noncommercial 1.0.0](LICENSE)。超出许可证允许用途的商业使用须另行取得版权方授权。该授权不涵盖第三方素材、商标、Apple 系统框架及 Jellyfin 名称/标志。本项目为独立社区客户端，并非 Jellyfin 官方项目。复用或重新分发第三方图像前请确认授权。
 
 ### Project notes / 项目文档
 
